@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Up Payment - All Payment Premium</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f0f4f8; color: #333; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .app-container { background: #ffffff; width: 100%; max-width: 420px; border-radius: 15px; padding: 25px; box-shadow: 0 10px 30px rgba(0, 82, 204, 0.15); border: 1px solid #d0daf0; position: relative; overflow: hidden; }
+        .hidden { display: none !important; }
+        h2 { text-align: center; margin-bottom: 20px; color: #0052cc; font-weight: 800; }
+        h3 { color: #0052cc; margin-bottom: 15px; font-weight: 700; border-bottom: 2px solid #f0f4f8; padding-bottom: 8px; }
+        
+        /* LOADING SCREEN AWAL WEB */
+        #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #ffffff; z-index: 10000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .splash-logo { font-size: 32px; font-weight: 900; color: #0052cc; letter-spacing: 3px; margin-bottom: 15px; animation: pulse 1.5s infinite alternate; }
+        .splash-spinner { border: 4px solid rgba(0, 82, 204, 0.1); width: 45px; height: 45px; border-radius: 50%; border-left-color: #0052cc; animation: spin 1s linear infinite; }
+        .splash-text { font-size: 14px; font-weight: 600; color: #666; margin-top: 15px; }
+        @keyframes pulse { from { transform: scale(0.95); opacity: 0.8; } to { transform: scale(1.05); opacity: 1; } }
+
+        /* TULISAN BERJALAN (MARQUEE) */
+        .running-text { background: #ffe6e6; color: #cc0000; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 13px; margin-bottom: 15px; border: 1px solid #ffcccc; box-shadow: inset 0 0 5px rgba(204,0,0,0.05); }
+        
+        /* LOGO & TEKS RANCANGAN NIZZZ */
+        .login-logo-container { text-align: center; margin-bottom: 15px; }
+        .login-logo-img { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.15); border: 3px solid #0052cc; }
+        .rancangan-text { text-align: center; font-size: 13px; font-weight: 700; color: #555; background: #e6eefc; padding: 6px 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #0052cc; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Form & Input */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 8px; font-size: 14px; color: #555; font-weight: 600; }
+        input[type="text"], input[type="password"], input[type="number"], input[type="file"] { width: 100%; padding: 12px; background: #f8f9fa; border: 1px solid #ccd6e6; border-radius: 8px; color: #333; font-size: 15px; transition: 0.2s; }
+        input:focus { border-color: #0052cc; background: #fff; outline: none; box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.1); }
+        
+        /* Buttons */
+        .btn { width: 100%; padding: 13px; background: #0052cc; border: none; border-radius: 8px; color: #fff; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px; transition: 0.2s; text-align: center; display: block; text-decoration: none; box-shadow: 0 4px 12px rgba(0, 82, 204, 0.2); }
+        .btn:hover { background: #0041a3; box-shadow: 0 4px 16px rgba(0, 82, 204, 0.3); }
+        .btn-secondary { background: #fff; color: #0052cc; border: 2px solid #0052cc; box-shadow: none; }
+        .btn-secondary:hover { background: #f0f4f8; }
+        .btn-danger { background: #ff4d4d; color: #fff; border: none; box-shadow: 0 4px 12px rgba(255, 77, 77, 0.2); }
+        .btn-danger:hover { background: #cc3333; }
+        .btn-wa { background: #25D366; color: white; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.2); }
+        .btn-wa:hover { background: #20ba5a; }
+        .btn-nizz { background: #6f42c1; color: white; box-shadow: 0 4px 12px rgba(111, 66, 193, 0.2); }
+        .btn-nizz:hover { background: #59339d; }
+        .btn-nav { background: #e6eefc; color: #0052cc; margin-top: 15px; border: 1px solid #ccd6e6; box-shadow: none; }
+        .btn-nav:hover { background: #d0daf0; }
+        
+        /* Dashboard & Grid */
+        .grid-menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 15px; }
+        .menu-card { background: #f8f9fa; padding: 15px 10px; border-radius: 12px; text-align: center; cursor: pointer; border: 1px solid #e1e8f5; transition: 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.02); }
+        .menu-card:hover { border-color: #0052cc; background: #e6eefc; transform: translateY(-2px); }
+        .menu-card p { font-size: 13px; font-weight: bold; margin-top: 6px; color: #222; }
+        .price-tag { font-size: 11px; color: #0052cc; display: block; margin-top: 4px; font-weight: 600; }
+
+        /* Kamera & Hasil Foto */
+        #camera-box { position: relative; width: 100%; background: #000; border-radius: 8px; overflow: hidden; margin-top: 15px; }
+        video { width: 100%; height: auto; display: block; transform: scaleX(-1); }
+        .preview-img { width: 100%; border-radius: 8px; margin-top: 10px; border: 1px solid #ccd6e6; display: block; }
+        
+        /* Status Loading */
+        .status-box { text-align: center; padding: 20px; background: #e6eefc; border-radius: 8px; margin-top: 15px; border: 2px dashed #0052cc; }
+        .spinner { border: 4px solid rgba(0, 82, 204, 0.1); width: 36px; height: 36px; border-radius: 50%; border-left-color: #0052cc; animation: spin 1s linear infinite; margin: 10px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .text-pengumuman { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; padding: 10px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-top: 10px; text-align: center; }
+
+        /* Inbox Style */
+        .inbox-badge { background: #ff4d4d; color: white; border-radius: 50%; padding: 2px 7px; font-size: 12px; margin-left: 5px; font-weight: bold; display: inline-block; }
+        .inbox-item { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #0052cc; border-top: 1px solid #e1e8f5; border-right: 1px solid #e1e8f5; border-bottom: 1px solid #e1e8f5; font-size: 13px; position: relative; }
+        .inbox-time { position: absolute; right: 10px; top: 15px; font-size: 11px; color: #888; }
+        
+        /* STRUK AREA YANG AKAN DI-DOWNLOAD UTUH */
+        .qris-struk-container { background: #ffffff; color: #333333; padding: 25px 20px; border-radius: 10px; margin-top: 20px; border: 1px solid #ccd6e6; border-top: 8px solid #0052cc; }
+        .qris-header { text-align: center; border-bottom: 2px dashed #bbb; padding-bottom: 15px; margin-bottom: 15px; }
+        .qris-logo-text { font-size: 26px; font-weight: 900; color: #0052cc; letter-spacing: 2px; }
+        .qris-sub-logo { font-size: 11px; color: #666; font-weight: bold; margin-top: 2px; text-transform: uppercase; }
+        .merchant-name { font-size: 20px; font-weight: bold; color: #111; margin: 10px 0 5px 0; text-transform: uppercase; text-align: center; }
+        .nmid-text { font-size: 12px; color: #555; text-align: center; font-family: monospace; }
+        
+        .qris-image-wrapper { width: 210px; height: 210px; margin: 15px auto; display: flex; justify-content: center; align-items: center; background: #fff; padding: 5px; border: 1px solid #eee; }
+        .qris-img-element { width: 100%; height: 100%; object-fit: contain; }
+
+        .struk-details { font-family: monospace; font-size: 13px; color: #444; line-height: 1.6; background: #f8f9fa; padding: 12px; border-radius: 6px; border: 1px solid #e1e8f5; }
+        .struk-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+        .status-sukses { color: #00a85a; font-weight: bold; border: 1px solid #00a85a; padding: 2px 8px; border-radius: 4px; display: inline-block; background: #e6f7ee; }
+        
+        /* INFO NOTIFIKASI DI DALAM STRUK QRIS */
+        .struk-notice { margin-top: 12px; background: #fff3cd; color: #856404; border: 1px dashed #ffeeba; padding: 10px; border-radius: 6px; text-align: center; font-size: 12px; font-weight: bold; font-family: 'Segoe UI', sans-serif; }
+
+        /* MODAL NOTIFIKASI LAYAR PENUH */
+        .fullscreen-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 82, 204, 0.95); z-index: 9999; display: flex; justify-content: center; align-items: center; padding: 20px; color: #fff; text-align: center; }
+        .notif-card { background: #fff; color: #333; padding: 35px 25px; border-radius: 16px; max-width: 380px; width: 100%; box-shadow: 0 15px 40px rgba(0,0,0,0.3); animation: popUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popUp { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .notif-icon { width: 70px; height: 70px; background: #e6f7ee; color: #00a85a; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 36px; margin: 0 auto 20px auto; border: 2px solid #00a85a; }
+        .notif-title { font-size: 22px; font-weight: bold; color: #0052cc; margin-bottom: 10px; }
+        .notif-msg { font-size: 14px; color: #444; margin-bottom: 20px; line-height: 1.5; text-align: left; background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #e1e8f5; }
+    </style>
+</head>
+<body>
+
+<div id="splash-screen">
+    <div class="splash-logo">UP PAYMENT</div>
+    <div class="splash-spinner"></div>
+    <div class="splash-text">Menghubungkan ke Server BI...</div>
+</div>
+
+<div class="app-container">
+    
+    <div id="auth-panel">
+        <div class="running-text">
+            <marquee scrollamount="5">⚠️ PRINGATAN 💢 WASPADA JANGAN NYEBAR WEBSITE INI</marquee>
+        </div>
+
+        <div class="login-logo-container">
+            <img src="Gemini_Generated_Image_c66dyec66dyec66d.png" alt="Logo Nizzz" class="login-logo-img">
+        </div>
+
+        <div class="rancangan-text">
+            APK INI ADALAH RANCANGAN DARI NIZZZ
+        </div>
+
+        <h2 id="auth-title">LOGIN UP PAYMENT</h2>
+        <div class="form-group">
+            <label>Username / Email</label>
+            <input type="text" id="auth-user" placeholder="Masukkan nama/email">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="auth-pass" placeholder="Masukkan password">
+        </div>
+        <button class="btn" onclick="masukDashboard()">Masuk</button>
+        <button class="btn btn-secondary" id="toggle-auth-btn" onclick="tukarModeAuth()">Belum punya akun? Daftar</button>
+    </div>
+
+    <div id="main-dashboard" class="hidden">
+        <h2>UP PAYMENT APP</h2>
+        <p style="text-align: center; color: #666; margin-bottom: 15px;">Selamat Datang di Menu Utama</p>
+        
+        <div class="grid-menu">
+            <div class="menu-card" onclick="bukaMenuQRIS()">⚡ <p>QRIS Orkut</p><span class="price-tag">★ Premium Link</span></div>
+            <div class="menu-card" onclick="bukaFitur('Dana Premium')">📱 <p>Dana Premium</p><span class="price-tag">Rp 150.000</span></div>
+            <div class="menu-card" onclick="bukaFitur('Gopay Premium')">📱 <p>Gopay Premium</p><span class="price-tag">Rp 150.000</span></div>
+            <div class="menu-card" onclick="bukaFitur('Ovo Premium')">📱 <p>Ovo Premium</p><span class="price-tag">Rp 150.000</span></div>
+            <div class="menu-card" onclick="bukaFitur('ShopeePay Premium')">🛍️ <p>ShopeePay Prem.</p><span class="price-tag">Rp 150.000</span></div>
+            <div class="menu-card" onclick="bukaFitur('SeaBank Premium')">🏦 <p>SeaBank Premium</p><span class="price-tag">Rp 150.000</span></div>
+        </div>
+
+        <a href="https://wa.me/62881026446802?text=halo%20bg%20aku%20mau%20buy%20metode%20up%20paymnet%20500k%20kan%3F" target="_blank" class="btn btn-nizz" style="margin-top: 20px;">
+            💎 Buy Up Metode Payment By Nizz <span style="background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; font-size: 12px; margin-left: 5px; color: #fff;">Rp 500.000</span>
+        </a>
+        
+        <a href="https://wa.me/62881026446802?text=Halo%20Bang,%20saya%20mau%20order%20murid%20up%20payment%20seharga%20200k" target="_blank" class="btn btn-wa" style="margin-top: 12px;">
+            👨‍🎓 Order Murid Up Payment <span style="background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; font-size: 12px; margin-left: 5px; color: #fff;">Rp 200.000</span>
+        </a>
+
+        <button class="btn btn-secondary" style="margin-top: 12px;" onclick="bukaInbox()">
+            📥 Kotak Masuk / Inbox <span id="badge-count" class="inbox-badge hidden">0</span>
+        </button>
+        
+        <button class="btn btn-danger" style="margin-top: 20px;" onclick="logout()">Keluar Akun</button>
+    </div>
+
+    <div id="action-panel" class="hidden">
+        <h3 id="action-title">Aktivasi Fitur</h3>
+        
+        <div class="form-group">
+            <label id="input-label-dynamic">Masukkan Nomor E-Wallet / Data Akun Anda</label>
+            <input type="text" id="wallet-number" placeholder="Contoh: 0881xxxxxxxx / Nama Toko">
+        </div>
+
+        <div class="form-group" style="border: 1px solid #ccd6e6; padding: 12px; border-radius: 8px; background: #f8f9fa;">
+            <label style="color:#0052cc;">[ Opsi 1 ] Verifikasi Kamera Asli</label>
+            <button class="btn btn-secondary" style="font-size: 14px; padding: 8px;" onclick="aktifkanKameraReal()">Buka Kamera Depan</button>
+            
+            <div id="camera-box" class="hidden">
+                <video id="webcam" autoplay playsinline></video>
+                <button class="btn" style="background:#0052cc; color:#fff;" onclick="tangkapFotoReal()">📸 Ambil Foto Real</button>
+            </div>
+            <canvas id="canvas-capture" class="hidden"></canvas>
+            <img id="hasil-foto-real" class="preview-img hidden" alt="Hasil Foto Real">
+        </div>
+
+        <div class="form-group" style="border: 1px solid #ccd6e6; padding: 12px; border-radius: 8px; background: #f8f9fa;">
+            <label style="color:#0052cc;">[ Opsi 2 ] Ambil Dari Galeri</label>
+            <div style="margin-bottom: 10px;">
+                <label style="font-size:12px;">Foto Muka / Selfie:</label>
+                <input type="file" id="upload-muka" accept="image/*" onchange="previewGaleri(this, 'preview-muka-img')">
+                <img id="preview-muka-img" class="preview-img hidden">
+            </div>
+            <div>
+                <label style="font-size:12px;">Foto KTP:</label>
+                <input type="file" id="upload-ktp" accept="image/*" onchange="previewGaleri(this, 'preview-ktp-img')">
+                <img id="preview-ktp-img" class="preview-img hidden">
+            </div>
+        </div>
+
+        <button class="btn" id="btn-kirim-proses" onclick="mulaiProsesTunggu()">Kirim Permintaan Ke Bank Indonesia</button>
+
+        <div id="loading-status" class="hidden">
+            <div class="status-box">
+                <p id="status-text" style="color: #0052cc; font-weight: 600;">Mengirim berkas pengajuan berkala...</p>
+                <div class="spinner"></div>
+                <p style="font-weight: bold; color: #333;" id="countdown">10 detik tersisa</p>
+                <div class="text-pengumuman">⚠️ QRIS AKAN TERCETAK SECARA OTOMATIS SETELAH 5 HARI KERJA</div>
+            </div>
+        </div>
+
+        <button class="btn btn-nav" onclick="kembaliKeDashboard()">⬅ Kembali Ke Dashboard Utama</button>
+    </div>
+
+    <div id="qris-panel" class="hidden">
+        <h3>⚙️ Kelola QRIS Premium</h3>
+        
+        <div class="form-group" style="margin-top: 10px;">
+            <label>Ubah Nama Merchant / QRIS Anda:</label>
+            <input type="text" id="input-nama-qris" value="UP PAYMENT STORE" placeholder="Masukkan Nama Toko Baru">
+            <button class="btn" style="padding: 10px; font-size:14px;" onclick="perbaruiNamaQris()">Simpan Nama QRIS</button>
+        </div>
+
+        <div class="qris-struk-container" id="struk-area">
+            <div class="qris-header">
+                <div class="qris-logo-text">QRIS</div>
+                <div class="qris-sub-logo">A L L  P A Y M E N T  I N D O N E S I A</div>
+                <div class="merchant-name" id="display-nama-qris">UP PAYMENT STORE</div>
+                <div class="nmid-text">NMID : ID1026446802091</div>
+            </div>
+
+            <div class="qris-image-wrapper">
+                <img src="qr-code-TPO20260516DAF0058F0F0FDC.png" alt="QRIS Orkut" class="qris-img-element">
+            </div>
+
+            <div class="struk-details">
+                <div class="struk-row"><span>PRODUK:</span><strong>QRIS PREMIUM LINK</strong></div>
+                <div class="struk-row"><span>TANGGAL:</span><span id="struk-tanggal">--/--/----</span></div>
+                <div class="struk-row"><span>JAM:</span><span id="struk-jam">--:--:--</span></div>
+                <div class="struk-row"><span>KONEKSI:</span><span>SERVER ORKUT UTAMA</span></div>
+                <div class="struk-row" style="border-top:1px dashed #ccc; padding-top:5px; margin-top:5px;">
+                    <span>STATUS ACC:</span>
+                    <span class="status-sukses">SUKSES</span>
+                </div>
+            </div>
+
+            <div class="struk-notice">
+                📢 Qris Orkut akan tercetak dalam 5 hari kerja
+            </div>
+        </div>
+
+        <button class="btn" style="background:#0052cc; color:#fff;" onclick="prosesDownloadQrisImage()">📥 Download File Gambar QRIS</button>
+        <button class="btn btn-nav" onclick="kembaliKeDashboard()">⬅ Kembali Ke Dashboard Utama</button>
+    </div>
+
+    <div id="inbox-panel" class="hidden">
+        <h3>📥 Inbox Up Payment</h3>
+        <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Pemberitahuan Sistem & Persetujuan Bank</p>
+        <div id="inbox-container">
+            <div class="empty-inbox" id="inbox-kosong" style="text-align: center; color: #999; padding: 30px 0; font-style: italic;">Tidak ada surat masuk baru.</div>
+        </div>
+        <button class="btn btn-nav" onclick="kembaliKeDashboard()">⬅ Kembali Ke Dashboard Utama</button>
+    </div>
+
+</div>
+
+<div id="fullscreen-notification" class="fullscreen-overlay hidden">
+    <div class="notif-card">
+        <div class="notif-icon">✓</div>
+        <div class="notif-title">Permintaan Berhasil!</div>
+        <div class="notif-msg" id="notif-fullscreen-msg">Sistem berhasil memproses berkas pengajuan Anda.</div>
+        <div class="text-pengumuman" style="margin-bottom: 20px;">⚠️ QRIS AKAN TERCETAK SECARA OTOMATIS SETELAH 5 HARI KERJA</div>
+        <button class="btn" onclick="tutupNotifFullScreen()">Tutup & Kembali Ke Dashboard</button>
+    </div>
+</div>
+
+<script>
+    let isLoginMode = true;
+    let streamSeksi = null;
+    let namaFiturAktif = "";
+
+    // PENGATURAN LOADING SCREEN AWAL (2.5 DETIK)
+    window.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+            const splash = document.getElementById('splash-screen');
+            splash.style.transition = "opacity 0.5s ease";
+            splash.style.opacity = 0;
+            setTimeout(() => splash.remove(), 500);
+        }, 2500);
+    });
+
+    function tukarModeAuth() {
+        isLoginMode = !isLoginMode;
+        const title = document.getElementById('auth-title');
+        const toggleBtn = document.getElementById('toggle-auth-btn');
+        if (isLoginMode) {
+            title.innerText = "LOGIN UP PAYMENT";
+            toggleBtn.innerText = "Belum punya akun? Daftar";
+        } else {
+            title.innerText = "DAFTAR AKUN BARU";
+            toggleBtn.innerText = "Sudah punya akun? Login";
+        }
+    }
+
+    function masukDashboard() {
+        const user = document.getElementById('auth-user').value;
+        const pass = document.getElementById('auth-pass').value;
+        if(user === "") { alert("Harap isi seluruh data!"); return; }
+        document.getElementById('auth-panel').classList.add('hidden');
+        document.getElementById('main-dashboard').classList.remove('hidden');
+    }
+
+    function logout() {
+        document.getElementById('main-dashboard').classList.add('hidden');
+        document.getElementById('auth-panel').classList.remove('hidden');
+    }
+
+    function bukaMenuQRIS() {
+        document.getElementById('main-dashboard').classList.add('hidden');
+        document.getElementById('qris-panel').classList.remove('hidden');
+        const skrg = new Date();
+        document.getElementById('struk-tanggal').innerText = skrg.toLocaleDateString('id-ID');
+        document.getElementById('struk-jam').innerText = skrg.toLocaleTimeString('id-ID');
+    }
+
+    function perbaruiNamaQris() {
+        const namaBaru = document.getElementById('input-nama-qris').value;
+        if(namaBaru.trim() === "") { alert("Nama tidak boleh kosong!"); return; }
+        document.getElementById('display-nama-qris').innerText = namaBaru;
+        alert("Nama Merchant QRIS Berhasil Diubah!");
+    }
+
+    function prosesDownloadQrisImage() {
+        const areaStruk = document.getElementById('struk-area');
+        const namaMerchant = document.getElementById('display-nama-qris').innerText;
+        
+        alert("Sedang memproses download gambar, mohon tunggu sebentar...");
+
+        html2canvas(areaStruk, {
+            useCORS: true,
+            allowTaint: true,
+            scale: 2 
+        }).then(canvas => {
+            const fileAktivator = document.createElement('a');
+            fileAktivator.download = 'QRIS-' + namaMerchant.replace(/ /g, "-") + '.png';
+            fileAktivator.href = canvas.toDataURL('image/png');
+            document.body.appendChild(fileAktivator);
+            fileAktivator.click();
+            document.body.removeChild(fileAktivator);
+        }).catch(err => {
+            alert("Gagal mendownload otomatis. Pastikan koneksi internet stabil.");
+        });
+    }
+
+    function bukaFitur(namaFitur) {
+        namaFiturAktif = namaFitur;
+        document.getElementById('main-dashboard').classList.add('hidden');
+        document.getElementById('action-panel').classList.remove('hidden');
+        document.getElementById('action-title').innerText = "Aktivasi " + namaFitur;
+        document.getElementById('input-label-dynamic').innerText = "Masukkan Nomor " + namaFitur + " Anda";
+        document.getElementById('wallet-number').value = "";
+        document.getElementById('hasil-foto-real').classList.add('hidden');
+        document.getElementById('btn-kirim-proses').classList.remove('hidden');
+        document.getElementById('loading-status').classList.add('hidden');
+        matikanKamera();
+    }
+
+    function bukaInbox() {
+        document.getElementById('main-dashboard').classList.add('hidden');
+        document.getElementById('inbox-panel').classList.remove('hidden');
+        document.getElementById('badge-count').classList.add('hidden');
+        document.getElementById('badge-count').innerText = "0";
+    }
+
+    function kembaliKeDashboard() {
+        matikanKamera();
+        document.getElementById('action-panel').classList.add('hidden');
+        document.getElementById('qris-panel').classList.add('hidden');
+        document.getElementById('inbox-panel').classList.add('hidden');
+        document.getElementById('main-dashboard').classList.remove('hidden');
+    }
+
+    async function aktifkanKameraReal() {
+        const cameraBox = document.getElementById('camera-box');
+        const video = document.getElementById('webcam');
+        cameraBox.classList.remove('hidden');
+        try {
+            streamSeksi = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+            video.srcObject = streamSeksi;
+        } catch (err) {
+            alert("Akses kamera ditolak.");
+        }
+    }
+
+    function tangkapFotoReal() {
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('canvas-capture');
+        const hasilFoto = document.getElementById('hasil-foto-real');
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0); ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        hasilFoto.src = canvas.toDataURL('image/jpeg');
+        hasilFoto.classList.remove('hidden');
+        matikanKamera();
+    }
+
+    function matikanKamera() {
+        if (streamSeksi) { streamSeksi.getTracks().forEach(track => track.stop()); }
+        document.getElementById('camera-box').classList.add('hidden');
+    }
+
+    function previewGaleri(input, idElemenGambar) {
+        const file = input.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById(idElemenGambar);
+                img.src = e.target.result;
+                img.classList.remove('hidden');
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function mulaiProsesTunggu() {
+        const noWallet = document.getElementById('wallet-number').value;
+        if(noWallet === "") { alert("Isi data akun terlebih dahulu!"); return; }
+        document.getElementById('btn-kirim-proses').classList.add('hidden');
+        document.getElementById('loading-status').classList.remove('hidden');
+        
+        let detik = 10;
+        const countdownTxt = document.getElementById('countdown');
+        const interval = setInterval(() => {
+            detik--;
+            countdownTxt.innerText = detik + " detik tersisa";
+            if (detik <= 0) {
+                clearInterval(interval);
+                tambahPesanKeInbox(namaFiturAktif, noWallet);
+                document.getElementById('notif-fullscreen-msg').innerHTML = `Permintaan Upgrade untuk <strong>${namaFiturAktif}</strong> (Akun: ${noWallet}) berhasil dikirim ke BI Server.`;
+                document.getElementById('fullscreen-notification').classList.remove('hidden');
+            }
+        }, 1000);
+    }
+
+    function tutupNotifFullScreen() {
+        document.getElementById('fullscreen-notification').classList.add('hidden');
+        kembaliKeDashboard();
+    }
+
+    function tambahPesanKeInbox(fitur, nomor) {
+        const container = document.getElementById('inbox-container');
+        const kosong = document.getElementById('inbox-kosong');
+        if(kosong) kosong.remove();
+        const waktuSekarang = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const itemPesan = document.createElement('div');
+        itemPesan.className = 'inbox-item';
+        itemPesan.innerHTML = `
+            <div class="inbox-time">${waktuSekarang}</div>
+            <div style="font-weight: bold; color: #0052cc;">🔷 SYSTEM ALL PAYMENT (BANK INDONESIA)</div>
+            <div style="color: #444; margin-top:4px;">Lisensi Pengajuan Premium <strong>${fitur}</strong> (Nomor: <strong>${nomor}</strong>) diterima. QRIS akan diproses cetak dalam 5 hari kerja.</div>
+        `;
+        container.insertBefore(itemPesan, container.firstChild);
+        const badge = document.getElementById('badge-count');
+        let jumlahAktif = parseInt(badge.innerText) || 0;
+        badge.innerText = jumlahAktif + 1;
+        badge.classList.remove('hidden');
+    }
+</script>
+
+</body>
+</html>
